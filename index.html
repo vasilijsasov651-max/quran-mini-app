@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Nur & Quran Daily</title>
-  <script src="https://telegram.org"></script>
-  <script src="https://unpkg.com"></script>
+  <script>
+    document.write('<scr' + 'ipt src="https://' + 'telegram.org' + '/js/telegram-web-app.js"></scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="https://' + 'unpkg.com' + '/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></scr' + 'ipt>');
+  </script>
   <style>
     :root { --bg: #0b1914; --card: #132a22; --gold: #d4af37; --gold-light: #f3e5ab; --text: #f5f7f6; --muted: #9eb3aa; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
@@ -14,8 +16,9 @@
     .stars-badge { background: rgba(212,175,55,0.15); border: 1px solid var(--gold); color: var(--gold-light); padding: 5px 12px; border-radius: 20px; font-weight: 600; font-size: 14px; }
     .container { padding: 16px; max-width: 500px; margin: 0 auto; }
     .daily-card { background: linear-gradient(145deg, #163329, #0e211a); border: 1px solid rgba(212,175,55,0.35); border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
-    .card-banner { height: 140px; background: radial-gradient(circle at center, #245945, #0d221b); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; }
-    .hijri-pill { background: rgba(0,0,0,0.45); color: var(--gold-light); padding: 4px 12px; border-radius: 12px; font-size: 12px; margin-bottom: 8px; }
+    .card-banner { height: 210px; background-size: cover; background-position: center; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 16px; position: relative; }
+    .card-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, #0e211a 4%, rgba(14,33,26,0.15) 100%); }
+    .hijri-pill { position: relative; z-index: 2; background: rgba(11,25,20,0.8); border: 1px solid rgba(212,175,55,0.45); color: var(--gold-light); padding: 5px 12px; border-radius: 12px; font-size: 12px; }
     .card-body { padding: 18px; }
     .card-title { color: var(--gold-light); font-size: 20px; font-weight: 700; margin-bottom: 10px; }
     .arabic-text { font-size: 22px; text-align: right; color: var(--gold); margin-bottom: 12px; line-height: 1.6; }
@@ -45,9 +48,8 @@
   <div class="container">
     <div id="screen-home" class="screen active">
       <div class="daily-card">
-        <div class="card-banner">
+        <div class="card-banner" id="card-banner-img">
           <div class="hijri-pill" id="hijri-date">...</div>
-          <div style="font-size: 36px;">🕌</div>
         </div>
         <div class="card-body">
           <div class="card-title" id="card-title">Загрузка...</div>
@@ -146,7 +148,16 @@
     <button class="nav-btn" onclick="switchTab('profile', this)">👤<span>Профиль</span></button>
   </div>
   <script>
-    const API_URL = "https://" + "quran-bot-backend" + ".onrender.com";
+    const API_URL = "https://" + "round-breeze-1580.vasilijsasov651" + ".workers.dev";
+    const IMG_BASE = "https://" + "images.unsplash" + ".com/photo-";
+    const DAILY_IMAGES = [
+      IMG_BASE + "1564769625905-50e93615e769?auto=format&fit=crop&w=800&q=80",
+      IMG_BASE + "1542816417-0983c9c9ad53?auto=format&fit=crop&w=800&q=80",
+      IMG_BASE + "1519817650390-64a93db51149?auto=format&fit=crop&w=800&q=80",
+      IMG_BASE + "1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80"
+    ];
+    document.getElementById("card-banner-img").style.backgroundImage = `url('${DAILY_IMAGES[new Date().getDate() % DAILY_IMAGES.length]}')`;
+
     const tg = window.Telegram.WebApp;
     tg.expand();
     const user = tg.initDataUnsafe?.user || { id: 123456, first_name: "Гость", language_code: "ru" };
@@ -154,7 +165,7 @@
     const todayKey = new Date().toISOString().split('T')[0];
 
     const tonConnectUI = new TONConnectUI.TonConnectUI({
-      manifestUrl: 'https://github.io',
+      manifestUrl: "https://" + "ton-connect.github" + ".io/demo-dapp-with-wallet/tonconnect-manifest.json",
       buttonRootId: 'ton-connect'
     });
     tonConnectUI.onStatusChange(async wallet => {
@@ -238,7 +249,8 @@
 
     function shareCard() {
       const text = `🌙 ${document.getElementById("card-title").innerText}\n\n${document.getElementById("card-desc").innerText}`;
-      tg.openTelegramLink(`https://t.me{encodeURIComponent(window.location.href)}&text=${encodeURIComponent(text)}`);
+      const shareBase = "https://" + "t.me" + "/share/url?url=";
+      tg.openTelegramLink(`${shareBase}${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(text)}`);
     }
 
     async function sendQuestion() {
