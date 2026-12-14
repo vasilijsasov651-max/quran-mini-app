@@ -9,7 +9,7 @@
       var h = document.head;
       var p1 = document.createElement('link'); p1.rel = 'preconnect'; p1.href = 'https://' + 'images.unsplash' + '.com'; p1.crossOrigin = 'anonymous'; h.appendChild(p1);
       var p2 = document.createElement('link'); p2.rel = 'preconnect'; p2.href = 'https://' + 'round-breeze-1580.vasilijsasov651' + '.workers.dev'; p2.crossOrigin = 'anonymous'; h.appendChild(p2);
-      var tgS = document.createElement('script'); tgS.src = 'https://' + 'telegram.org' + '/js/telegram-web-app.js'; tgS.defer = true; h.appendChild(tgS);
+      var tgS = document.createElement('script'); tgS.src = 'https://' + 'telegram.org' + '/js/telegram-web-app.js'; h.appendChild(tgS);
     })();
   </script>
   <style>
@@ -161,6 +161,7 @@
       IMG_BASE + "1584551246679-0daf3d275d0f?auto=format&fit=crop&w=450&q=65&fm=webp"
     ];
     const todayImg = DAILY_IMAGES[new Date().getDate() % DAILY_IMAGES.length];
+    const pl = document.createElement('link'); pl.rel = 'preload'; pl.as = 'image'; pl.href = todayImg; document.head.appendChild(pl);
     document.getElementById("card-banner-img").style.backgroundImage = `url('${todayImg}')`;
 
     function getTg() {
@@ -193,7 +194,6 @@
         if (cached.profile) { cached.profile.internal_stars = next; localStorage.setItem("nur_init_cache", JSON.stringify(cached)); }
       } catch (e) {}
     }
-
     function renderData(data) {
       if (!data || !data.daily_card) return;
       if (data.profile) {
@@ -234,6 +234,7 @@
       const cachedWall = localStorage.getItem("dua_wall_cache");
       if (cachedWall) renderDuaWall(JSON.parse(cachedWall));
     } catch (e) {}
+
     let tonConnectLoaded = false;
     async function ensureTonConnect() {
       if (tonConnectLoaded) return;
@@ -288,7 +289,6 @@
         renderDuaWall(wallData.items || []);
       }
     }
-
     async function sayAmeen(id, btn) {
       const tg = getTg();
       const user = tg.initDataUnsafe?.user || { id: 123456 };
@@ -296,8 +296,15 @@
       const countEl = btn.querySelector('strong');
       if (countEl) countEl.innerText = (parseInt(countEl.innerText) || 0) + 1;
       addStarsLocal(5);
-      fetch(`${API_URL}/api/dua/ameen/${id}/${user.id}`, { method: 'POST' }).catch(() => addStarsLocal(-5));
-      tg.showAlert("Баракаллаху фикум! +5 ✨ звёзд начислено.");
+      fetch(`${API_URL}/api/dua/ameen/${id}/${user.id}`, { method: 'POST' })
+        .then(r => {
+          if (!r.ok) throw new Error();
+          tg.showAlert("Баракаллаху фикум! +5 ✨ звёзд начислено.");
+        })
+        .catch(() => {
+          addStarsLocal(-5);
+          tg.showAlert("Не удалось начислить звёзды. Проверьте интернет.");
+        });
     }
 
     async function submitDuaOrder(tier) {
@@ -393,4 +400,3 @@
   </script>
 </body>
 </html>
-
