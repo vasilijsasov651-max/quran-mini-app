@@ -164,36 +164,61 @@
     let isLiked = false, likesTotal = 128;
     const todayKey = new Date().toISOString().split('T')[0];
 
-    const tonConnectUI = new TONConnectUI.TonConnectUI({
-      manifestUrl: "https://" + "ton-connect.github" + ".io/demo-dapp-with-wallet/tonconnect-manifest.json",
-      buttonRootId: 'ton-connect'
-    });
-    tonConnectUI.onStatusChange(async wallet => {
-      if (wallet) {
-        await fetch(`${API_URL}/api/wallet`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, ton_wallet: wallet.account.address }) });
-        tg.showAlert("Кошелёк привязан! Вам начислено +50 ✨ звёзд.");
+    function renderData(data) {
+      if (!data || !data.daily_card) return;
+      if (data.profile) {
+        document.getElementById("stars-count").innerText = data.profile.internal_stars ?? 10;
+        document.getElementById("free-counter").innerText = `Бесплатно: ${data.profile.daily_free_left ?? 3}/3`;
+        if (data.profile.name) document.getElementById("input-name").value = data.profile.name;
+        if (data.profile.age) document.getElementById("input-age").value = data.profile.age;
       }
-    });
+      document.getElementById("hijri-date").innerText = data.daily_card.hijri_date || "Hijri Calendar";
+      document.getElementById("card-title").innerText = data.daily_card.title;
+      document.getElementById("card-arabic").innerText = data.daily_card.arabic_text || "";
+      document.getElementById("card-desc").innerText = data.daily_card.description;
+      document.getElementById("like-count").innerText = likesTotal;
+    }
+
+    const cachedInit = localStorage.getItem("nur_init_cache");
+    if (cachedInit) {
+      try { renderData(JSON.parse(cachedInit)); } catch (e) {}
+    } else {
+      renderData({
+        profile: { internal_stars: 10, daily_free_left: 3 },
+        daily_card: {
+          hijri_date: "1448 AH",
+          title: "Аят дня (94:5)",
+          arabic_text: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا",
+          description: "Поистине, за каждой тягостью наступает облегчение."
+        }
+      });
+    }
+
+    try {
+      const tonConnectUI = new TONConnectUI.TonConnectUI({
+        manifestUrl: "https://" + "ton-connect.github" + ".io/demo-dapp-with-wallet/tonconnect-manifest.json",
+        buttonRootId: 'ton-connect'
+      });
+      tonConnectUI.onStatusChange(async wallet => {
+        if (wallet) {
+          await fetch(`${API_URL}/api/wallet`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, ton_wallet: wallet.account.address }) });
+          tg.showAlert("Кошелёк привязан! Вам начислено +50 ✨ звёзд.");
+        }
+      });
+    } catch (e) {}
 
     async function initApp() {
       const supported = ["ar","en","fa","ur","id","ms","uz","ru","kk","tg","tr","az","bn"];
       const lang = supported.includes(user.language_code) ? user.language_code : "en";
       document.getElementById("select-lang").value = lang;
       document.body.dir = ["ar","fa","ur"].includes(lang) ? "rtl" : "ltr";
-      document.getElementById("input-name").value = user.first_name || "";
+      if (!document.getElementById("input-name").value) document.getElementById("input-name").value = user.first_name || "";
 
       try {
         const res = await fetch(`${API_URL}/api/init/${user.id}?lang=${lang}`);
         const data = await res.json();
-        document.getElementById("stars-count").innerText = data.profile.internal_stars;
-        document.getElementById("free-counter").innerText = `Бесплатно: ${data.profile.daily_free_left}/3`;
-        if (data.profile.name) document.getElementById("input-name").value = data.profile.name;
-        if (data.profile.age) document.getElementById("input-age").value = data.profile.age;
-        document.getElementById("hijri-date").innerText = data.daily_card.hijri_date;
-        document.getElementById("card-title").innerText = data.daily_card.title;
-        document.getElementById("card-arabic").innerText = data.daily_card.arabic_text || "";
-        document.getElementById("card-desc").innerText = data.daily_card.description;
-        document.getElementById("like-count").innerText = likesTotal;
+        localStorage.setItem("nur_init_cache", JSON.stringify(data));
+        renderData(data);
         loadDuaWall();
       } catch (e) { console.error(e); }
     }
@@ -202,7 +227,7 @@
       const res = await fetch(`${API_URL}/api/dua/wall`);
       const data = await res.json();
       const list = document.getElementById("dua-wall-list");
-      if (!data.items.length) {
+      if (!data.items || !data.items.length) {
         list.innerHTML = `<div class="box" style="color:var(--muted); font-size:13px;">Пока нет закреплённых молитв. Нажмите «+ Попросить Дуа», чтобы стать первым.</div>`;
         return;
       }
@@ -259,15 +284,26 @@
       const question = document.getElementById("input-question").value.trim();
       const lang = document.getElementById("select-lang").value;
       if (!question) return tg.showAlert("Напишите ваш вопрос.");
-      const btn = document.getElementById("btn-ask"); btn.disabled = true; btn.innerText = "Ищу ответ в Коране...";
-      await fetch(`${API_URL}/api/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, name, age, lang, day_offset: parseInt(document.getElementById("select-offset").value) }) });
-      const res = await fetch(`${API_URL}/api/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, question }) });
-      const data = await res.json();
-      btn.disabled = false; btn.innerText = "Спросить по Корану";
-      if (data.status === "limit_reached") return tg.showAlert("3 бесплатных вопроса на сегодня закончились. Выберите пакет ниже.");
-      document.getElementById("answer-container").style.display = "block";
-      document.getElementById("mentor-answer").innerText = data.answer;
-      initApp();
+      const btn = document.getElementById("btn-ask");
+      btn.disabled = true; btn.innerText = "Ищу ответ в Коране...";
+      document.getElementById("answer-container").style.display = "none";
+
+      try {
+        await fetch(`${API_URL}/api/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, name, age, lang, day_offset: parseInt(document.getElementById("select-offset").value) }) });
+        const res = await fetch(`${API_URL}/api/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, question }) });
+        const data = await res.json();
+        if (data.status === "limit_reached") {
+          tg.showAlert("3 бесплатных вопроса на сегодня закончились. Выберите пакет ниже.");
+        } else if (data.answer) {
+          document.getElementById("answer-container").style.display = "block";
+          document.getElementById("mentor-answer").innerText = data.answer;
+        }
+        initApp();
+      } catch (e) {
+        tg.showAlert("Ошибка связи с сервером. Попробуйте ещё раз.");
+      } finally {
+        btn.disabled = false; btn.innerText = "Спросить по Корану";
+      }
     }
 
     async function buyService(serviceId) {
