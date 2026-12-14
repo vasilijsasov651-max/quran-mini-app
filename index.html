@@ -346,9 +346,10 @@
 
     function shareCard() {
       const tg = getTg();
-      const text = `🌙 ${document.getElementById("card-title").innerText}\n\n${document.getElementById("card-desc").innerText}`;
+      const botUrl = "https://" + "t.me" + "/nur_quran_daily_bot";
+      const text = `🌙 ${document.getElementById("card-title").innerText}\n\n${document.getElementById("card-desc").innerText}\n\n📖 Ежедневный аят и наставник по Корану:`;
       const shareBase = "https://" + "t.me" + "/share/url?url=";
-      tg.openTelegramLink(`${shareBase}${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(text)}`);
+      tg.openTelegramLink(`${shareBase}${encodeURIComponent(botUrl)}&text=${encodeURIComponent(text)}`);
     }
 
     async function sendQuestion() {
@@ -412,3 +413,4 @@
   </script>
 </body>
 </html>
+
