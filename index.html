@@ -194,6 +194,7 @@
         if (cached.profile) { cached.profile.internal_stars = next; localStorage.setItem("nur_init_cache", JSON.stringify(cached)); }
       } catch (e) {}
     }
+
     function renderData(data) {
       if (!data || !data.daily_card) return;
       if (data.profile) {
@@ -206,8 +207,14 @@
       document.getElementById("card-title").innerText = data.daily_card.title;
       document.getElementById("card-arabic").innerText = data.daily_card.arabic_text || "";
       document.getElementById("card-desc").innerText = data.daily_card.description;
+      if (data.daily_card.is_liked !== undefined) {
+        isLiked = !!data.daily_card.is_liked;
+        likesTotal = data.daily_card.likes_total ?? likesTotal;
+        document.getElementById("btn-like").classList.toggle("liked", isLiked);
+        document.getElementById("like-icon").innerText = isLiked ? "❤️" : "🤍";
+        document.getElementById("like-count").innerText = likesTotal;
+      }
     }
-
     function renderDuaWall(items) {
       const list = document.getElementById("dua-wall-list");
       if (!items || !items.length) {
@@ -329,6 +336,10 @@
       try {
         const res = await fetch(`${API_URL}/api/like`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, post_key: todayKey }) });
         const data = await res.json();
+        if (data.total_likes !== undefined) {
+          likesTotal = data.total_likes;
+          document.getElementById("like-count").innerText = likesTotal;
+        }
         if (data.bonus_added > 0) addStarsLocal(data.bonus_added);
       } catch (e) {}
     }
@@ -366,6 +377,7 @@
           const current = match ? parseInt(match[0]) : 3;
           const left = Math.max(0, current - 1);
           fc.innerText = `Бесплатно: ${left}/3`;
+          initApp();
         }
       } catch (e) {
         tg.showAlert("Ошибка связи с сервером. Попробуйте ещё раз.");
