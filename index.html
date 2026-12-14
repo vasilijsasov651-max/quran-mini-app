@@ -9,7 +9,7 @@
       var h = document.head;
       var p1 = document.createElement('link'); p1.rel = 'preconnect'; p1.href = 'https://' + 'images.unsplash' + '.com'; p1.crossOrigin = 'anonymous'; h.appendChild(p1);
       var p2 = document.createElement('link'); p2.rel = 'preconnect'; p2.href = 'https://' + 'round-breeze-1580.vasilijsasov651' + '.workers.dev'; p2.crossOrigin = 'anonymous'; h.appendChild(p2);
-      var tgS = document.createElement('script'); tgS.src = 'https://' + 'telegram.org' + '/js/telegram-web-app.js'; h.appendChild(tgS);
+      var tgS = document.createElement('script'); tgS.src = 'https://' + 'telegram.org' + '/js/telegram-web-app.js'; tgS.defer = true; h.appendChild(tgS);
     })();
   </script>
   <style>
@@ -161,14 +161,22 @@
       IMG_BASE + "1584551246679-0daf3d275d0f?auto=format&fit=crop&w=450&q=65&fm=webp"
     ];
     const todayImg = DAILY_IMAGES[new Date().getDate() % DAILY_IMAGES.length];
-    const preloadLink = document.createElement('link');
-    preloadLink.rel = 'preload'; preloadLink.as = 'image'; preloadLink.href = todayImg;
-    document.head.appendChild(preloadLink);
     document.getElementById("card-banner-img").style.backgroundImage = `url('${todayImg}')`;
 
     function getTg() {
-      return window.Telegram?.WebApp || { expand(){}, showAlert: alert, openTelegramLink: u => window.open(u), openInvoice: (u, cb) => cb('paid') };
+      return window.Telegram?.WebApp || { expand(){}, showAlert: alert, openTelegramLink: u => window.open(u), openInvoice: () => alert('Оплата доступна только внутри Telegram') };
     }
+    function waitForTelegram(maxMs = 1500) {
+      return new Promise(resolve => {
+        if (window.Telegram?.WebApp) return resolve();
+        const t0 = Date.now();
+        (function poll() {
+          if (window.Telegram?.WebApp || Date.now() - t0 > maxMs) return resolve();
+          setTimeout(poll, 25);
+        })();
+      });
+    }
+
     let isLiked = false, likesTotal = 128;
     const todayKey = new Date().toISOString().split('T')[0];
 
@@ -178,7 +186,7 @@
 
     function addStarsLocal(delta) {
       const el = document.getElementById("stars-count");
-      const next = (parseInt(el.innerText) || 0) + delta;
+      const next = Math.max(0, (parseInt(el.innerText) || 0) + delta);
       el.innerText = next;
       try {
         const cached = JSON.parse(localStorage.getItem("nur_init_cache") || "{}");
@@ -236,6 +244,7 @@
           s.onload = resolve; s.onerror = reject;
           document.head.appendChild(s);
         });
+        await waitForTelegram();
         const tg = getTg();
         const user = tg.initDataUnsafe?.user || { id: 123456 };
         const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
@@ -254,6 +263,7 @@
     }
 
     async function initApp() {
+      await waitForTelegram();
       const tg = getTg();
       tg.expand();
       const user = tg.initDataUnsafe?.user || { id: 123456, first_name: "Гость", language_code: "ru" };
@@ -263,19 +273,20 @@
       document.body.dir = ["ar","fa","ur"].includes(lang) ? "rtl" : "ltr";
       if (!document.getElementById("input-name").value) document.getElementById("input-name").value = user.first_name || "";
 
-      try {
-        const [initRes, wallRes] = await Promise.all([
-          fetch(`${API_URL}/api/init/${user.id}?lang=${lang}`),
-          fetch(`${API_URL}/api/dua/wall`)
-        ]);
+      const [initRes, wallRes] = await Promise.all([
+        fetch(`${API_URL}/api/init/${user.id}?lang=${lang}`).catch(() => null),
+        fetch(`${API_URL}/api/dua/wall`).catch(() => null)
+      ]);
+      if (initRes && initRes.ok) {
         const data = await initRes.json();
         localStorage.setItem("nur_init_cache", JSON.stringify(data));
         renderData(data);
-
+      }
+      if (wallRes && wallRes.ok) {
         const wallData = await wallRes.json();
         localStorage.setItem("dua_wall_cache", JSON.stringify(wallData.items || []));
         renderDuaWall(wallData.items || []);
-      } catch (e) { console.error(e); }
+      }
     }
 
     async function sayAmeen(id, btn) {
@@ -285,7 +296,7 @@
       const countEl = btn.querySelector('strong');
       if (countEl) countEl.innerText = (parseInt(countEl.innerText) || 0) + 1;
       addStarsLocal(5);
-      fetch(`${API_URL}/api/dua/ameen/${id}/${user.id}`, { method: 'POST' }).catch(() => {});
+      fetch(`${API_URL}/api/dua/ameen/${id}/${user.id}`, { method: 'POST' }).catch(() => addStarsLocal(-5));
       tg.showAlert("Баракаллаху фикум! +5 ✨ звёзд начислено.");
     }
 
@@ -298,7 +309,7 @@
       if (!target_name || !situation) return tg.showAlert("Заполните, за кого молитва и суть просьбы.");
       const res = await fetch(`${API_URL}/api/dua/create`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, author_name, target_name, situation, tier }) });
       const data = await res.json();
-      if (data.invoice_link) tg.openInvoice(data.invoice_link, s => { if (s === 'paid') { document.getElementById('dua-modal').style.display='none'; initApp(); } });
+      if (data.invoice_link) tg.openInvoice(data.invoice_link, s => { if (s === 'paid') { document.getElementById('dua-modal').style.display='none'; addStarsLocal(tier === 'dua_community' ? 40 : 15); initApp(); } });
     }
 
     async function toggleLike() {
@@ -361,7 +372,7 @@
       const user = tg.initDataUnsafe?.user || { id: 123456 };
       const res = await fetch(`${API_URL}/api/buy/${user.id}/${serviceId}`, { method: 'POST' });
       const data = await res.json();
-      if (data.invoice_link) tg.openInvoice(data.invoice_link, s => { if (s === 'paid') { tg.showAlert("Услуга активирована!"); initApp(); } });
+      if (data.invoice_link) tg.openInvoice(data.invoice_link, s => { if (s === 'paid') { tg.showAlert("Услуга активирована!"); addStarsLocal(serviceId === 'pack_5' ? 20 : 100); initApp(); } });
     }
 
     async function saveProfile() {
@@ -382,3 +393,4 @@
   </script>
 </body>
 </html>
+
