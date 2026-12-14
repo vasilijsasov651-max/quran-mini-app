@@ -2,12 +2,12 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nur & Quran Daily</title>
-  <script>
-    document.write('<scr' + 'ipt src="https://' + 'telegram.org' + '/js/telegram-web-app.js"></scr' + 'ipt>');
-    document.write('<scr' + 'ipt src="https://' + 'unpkg.com' + '/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></scr' + 'ipt>');
-  </script>
+  <link rel="preconnect" href="https://unsplash.com" crossorigin>
+  <link rel="preconnect" href="https://workers.dev" crossorigin>
+  <link rel="dns-prefetch" href="https://telegram.org">
+  <script src="https://telegram.org"></script>
   <style>
     :root { --bg: #0b1914; --card: #132a22; --gold: #d4af37; --gold-light: #f3e5ab; --text: #f5f7f6; --muted: #9eb3aa; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
@@ -16,7 +16,7 @@
     .stars-badge { background: rgba(212,175,55,0.15); border: 1px solid var(--gold); color: var(--gold-light); padding: 5px 12px; border-radius: 20px; font-weight: 600; font-size: 14px; }
     .container { padding: 16px; max-width: 500px; margin: 0 auto; }
     .daily-card { background: linear-gradient(145deg, #163329, #0e211a); border: 1px solid rgba(212,175,55,0.35); border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
-    .card-banner { height: 210px; background-size: cover; background-position: center; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 16px; position: relative; }
+    .card-banner { height: 210px; background-size: cover; background-position: center; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 16px; position: relative; background-color: #163329; }
     .card-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, #0e211a 4%, rgba(14,33,26,0.15) 100%); }
     .hijri-pill { position: relative; z-index: 2; background: rgba(11,25,20,0.8); border: 1px solid rgba(212,175,55,0.45); color: var(--gold-light); padding: 5px 12px; border-radius: 12px; font-size: 12px; }
     .card-body { padding: 18px; }
@@ -43,20 +43,20 @@
 <body>
   <div class="header">
     <div style="font-weight:700; color:var(--gold-light);">🌙 Nur & Quran</div>
-    <div class="stars-badge">✨ <span id="stars-count">0</span></div>
+    <div class="stars-badge">✨ <span id="stars-count">10</span></div>
   </div>
   <div class="container">
     <div id="screen-home" class="screen active">
       <div class="daily-card">
         <div class="card-banner" id="card-banner-img">
-          <div class="hijri-pill" id="hijri-date">...</div>
+          <div class="hijri-pill" id="hijri-date">1448 AH</div>
         </div>
         <div class="card-body">
-          <div class="card-title" id="card-title">Загрузка...</div>
-          <div class="arabic-text" id="card-arabic"></div>
-          <div class="card-desc" id="card-desc"></div>
+          <div class="card-title" id="card-title">Аят дня (94:5)</div>
+          <div class="arabic-text" id="card-arabic">فَإِنَّ مَعَ الْعُسْرِ يُسْرًا</div>
+          <div class="card-desc" id="card-desc">Поистине, за каждой тягостью наступает облегчение.</div>
           <div class="card-actions">
-            <button class="btn-action" id="btn-like" onclick="toggleLike()"><span id="like-icon">🤍</span> Нравится · <span id="like-count">0</span></button>
+            <button class="btn-action" id="btn-like" onclick="toggleLike()"><span id="like-icon">🤍</span> Нравится · <span id="like-count">128</span></button>
             <button class="btn-action" onclick="shareCard()">📤 Поделиться</button>
           </div>
         </div>
@@ -148,21 +148,39 @@
     <button class="nav-btn" onclick="switchTab('profile', this)">👤<span>Профиль</span></button>
   </div>
   <script>
-    const API_URL = "https://" + "round-breeze-1580.vasilijsasov651" + ".workers.dev";
+    const API_URL = "https://workers.dev";
     const IMG_BASE = "https://" + "images.unsplash" + ".com/photo-";
     const DAILY_IMAGES = [
-      IMG_BASE + "1564769625905-50e93615e769?auto=format&fit=crop&w=800&q=80",
-      IMG_BASE + "1542816417-0983c9c9ad53?auto=format&fit=crop&w=800&q=80",
-      IMG_BASE + "1519817650390-64a93db51149?auto=format&fit=crop&w=800&q=80",
-      IMG_BASE + "1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80"
+      IMG_BASE + "1564769625905-50e93615e769?auto=format&fit=crop&w=450&q=65&fm=webp",
+      IMG_BASE + "1542816417-0983c9c9ad53?auto=format&fit=crop&w=450&q=65&fm=webp",
+      IMG_BASE + "1519817650390-64a93db51149?auto=format&fit=crop&w=450&q=65&fm=webp",
+      IMG_BASE + "1584551246679-0daf3d275d0f?auto=format&fit=crop&w=450&q=65&fm=webp"
     ];
-    document.getElementById("card-banner-img").style.backgroundImage = `url('${DAILY_IMAGES[new Date().getDate() % DAILY_IMAGES.length]}')`;
+    const todayImg = DAILY_IMAGES[new Date().getDate() % DAILY_IMAGES.length];
+    const preloadLink = document.createElement('link');
+    preloadLink.rel = 'preload'; preloadLink.as = 'image'; preloadLink.href = todayImg;
+    document.head.appendChild(preloadLink);
+    document.getElementById("card-banner-img").style.backgroundImage = `url('${todayImg}')`;
 
-    const tg = window.Telegram.WebApp;
+    const tg = window.Telegram?.WebApp || { expand(){}, showAlert: alert, openTelegramLink: u => window.open(u), openInvoice: (u, cb) => cb('paid') };
     tg.expand();
     const user = tg.initDataUnsafe?.user || { id: 123456, first_name: "Гость", language_code: "ru" };
     let isLiked = false, likesTotal = 128;
     const todayKey = new Date().toISOString().split('T')[0];
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function addStarsLocal(delta) {
+      const el = document.getElementById("stars-count");
+      const next = (parseInt(el.innerText) || 0) + delta;
+      el.innerText = next;
+      try {
+        const cached = JSON.parse(localStorage.getItem("nur_init_cache") || "{}");
+        if (cached.profile) { cached.profile.internal_stars = next; localStorage.setItem("nur_init_cache", JSON.stringify(cached)); }
+      } catch (e) {}
+    }
 
     function renderData(data) {
       if (!data || !data.daily_card) return;
@@ -172,40 +190,62 @@
         if (data.profile.name) document.getElementById("input-name").value = data.profile.name;
         if (data.profile.age) document.getElementById("input-age").value = data.profile.age;
       }
-      document.getElementById("hijri-date").innerText = data.daily_card.hijri_date || "Hijri Calendar";
+      document.getElementById("hijri-date").innerText = data.daily_card.hijri_date || "1448 AH";
       document.getElementById("card-title").innerText = data.daily_card.title;
       document.getElementById("card-arabic").innerText = data.daily_card.arabic_text || "";
       document.getElementById("card-desc").innerText = data.daily_card.description;
-      document.getElementById("like-count").innerText = likesTotal;
     }
 
-    const cachedInit = localStorage.getItem("nur_init_cache");
-    if (cachedInit) {
-      try { renderData(JSON.parse(cachedInit)); } catch (e) {}
-    } else {
-      renderData({
-        profile: { internal_stars: 10, daily_free_left: 3 },
-        daily_card: {
-          hijri_date: "1448 AH",
-          title: "Аят дня (94:5)",
-          arabic_text: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا",
-          description: "Поистине, за каждой тягостью наступает облегчение."
-        }
-      });
+    function renderDuaWall(items) {
+      const list = document.getElementById("dua-wall-list");
+      if (!items || !items.length) {
+        list.innerHTML = `<div class="box" style="color:var(--muted); font-size:13px;">Пока нет закреплённых молитв. Нажмите «+ Попросить Дуа», чтобы стать первым.</div>`;
+        return;
+      }
+      list.innerHTML = items.map(item => `
+        <div class="box" style="margin-bottom:10px; border-left: 3px solid var(--gold);">
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px;">
+            <span>За кого: <strong style="color:var(--text);">${esc(item.target_name)}</strong></span>
+            <span>от ${esc(item.author_name || 'Анонимно')}</span>
+          </div>
+          <div style="font-size:14px; line-height:1.45; margin-bottom:12px;">${esc(item.request_text)}</div>
+          <button class="btn-action" onclick="sayAmeen(${Number(item.id)}, this)" style="padding:8px; font-size:13px;">
+            🤲 Сказать Аминь · <strong>${Number(item.ameen_count) || 1}</strong> <span style="color:var(--gold); font-size:11px;">(+5 ✨)</span>
+          </button>
+        </div>
+      `).join('');
     }
 
     try {
-      const tonConnectUI = new TONConnectUI.TonConnectUI({
-        manifestUrl: "https://" + "ton-connect.github" + ".io/demo-dapp-with-wallet/tonconnect-manifest.json",
-        buttonRootId: 'ton-connect'
-      });
-      tonConnectUI.onStatusChange(async wallet => {
-        if (wallet) {
-          await fetch(`${API_URL}/api/wallet`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, ton_wallet: wallet.account.address }) });
-          tg.showAlert("Кошелёк привязан! Вам начислено +50 ✨ звёзд.");
-        }
-      });
+      const cachedInit = localStorage.getItem("nur_init_cache");
+      if (cachedInit) renderData(JSON.parse(cachedInit));
+      const cachedWall = localStorage.getItem("dua_wall_cache");
+      if (cachedWall) renderDuaWall(JSON.parse(cachedWall));
     } catch (e) {}
+    let tonConnectLoaded = false;
+    async function ensureTonConnect() {
+      if (tonConnectLoaded) return;
+      tonConnectLoaded = true;
+      try {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = "https://" + "unpkg.com" + "/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js";
+          s.onload = resolve; s.onerror = reject;
+          document.head.appendChild(s);
+        });
+        const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+          manifestUrl: "https://" + "ton-connect.github" + ".io/demo-dapp-with-wallet/tonconnect-manifest.json",
+          buttonRootId: 'ton-connect'
+        });
+        tonConnectUI.onStatusChange(async wallet => {
+          if (wallet) {
+            await fetch(`${API_URL}/api/wallet`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, ton_wallet: wallet.account.address }) });
+            addStarsLocal(50);
+            tg.showAlert("Кошелёк привязан! Вам начислено +50 ✨ звёзд.");
+          }
+        });
+      } catch (e) {}
+    }
 
     async function initApp() {
       const supported = ["ar","en","fa","ur","id","ms","uz","ru","kk","tg","tr","az","bn"];
@@ -215,41 +255,27 @@
       if (!document.getElementById("input-name").value) document.getElementById("input-name").value = user.first_name || "";
 
       try {
-        const res = await fetch(`${API_URL}/api/init/${user.id}?lang=${lang}`);
-        const data = await res.json();
+        const [initRes, wallRes] = await Promise.all([
+          fetch(`${API_URL}/api/init/${user.id}?lang=${lang}`),
+          fetch(`${API_URL}/api/dua/wall`)
+        ]);
+        const data = await initRes.json();
         localStorage.setItem("nur_init_cache", JSON.stringify(data));
         renderData(data);
-        loadDuaWall();
-      } catch (e) { console.error(e); }
-    }
 
-    async function loadDuaWall() {
-      const res = await fetch(`${API_URL}/api/dua/wall`);
-      const data = await res.json();
-      const list = document.getElementById("dua-wall-list");
-      if (!data.items || !data.items.length) {
-        list.innerHTML = `<div class="box" style="color:var(--muted); font-size:13px;">Пока нет закреплённых молитв. Нажмите «+ Попросить Дуа», чтобы стать первым.</div>`;
-        return;
-      }
-      list.innerHTML = data.items.map(item => `
-        <div class="box" style="margin-bottom:10px; border-left: 3px solid var(--gold);">
-          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px;">
-            <span>За кого: <strong style="color:var(--text);">${item.target_name}</strong></span>
-            <span>от ${item.author_name || 'Анонимно'}</span>
-          </div>
-          <div style="font-size:14px; line-height:1.45; margin-bottom:12px;">${item.request_text}</div>
-          <button class="btn-action" onclick="sayAmeen(${item.id}, this)" style="padding:8px; font-size:13px;">
-            🤲 Сказать Аминь · <strong>${item.ameen_count}</strong> <span style="color:var(--gold); font-size:11px;">(+5 ✨)</span>
-          </button>
-        </div>
-      `).join('');
+        const wallData = await wallRes.json();
+        localStorage.setItem("dua_wall_cache", JSON.stringify(wallData.items || []));
+        renderDuaWall(wallData.items || []);
+      } catch (e) { console.error(e); }
     }
 
     async function sayAmeen(id, btn) {
       btn.disabled = true;
-      await fetch(`${API_URL}/api/dua/ameen/${id}/${user.id}`, { method: 'POST' });
+      const countEl = btn.querySelector('strong');
+      if (countEl) countEl.innerText = (parseInt(countEl.innerText) || 0) + 1;
+      addStarsLocal(5);
+      fetch(`${API_URL}/api/dua/ameen/${id}/${user.id}`, { method: 'POST' }).catch(() => {});
       tg.showAlert("Баракаллаху фикум! +5 ✨ звёзд начислено.");
-      initApp();
     }
 
     async function submitDuaOrder(tier) {
@@ -267,9 +293,11 @@
       document.getElementById("btn-like").classList.toggle("liked", isLiked);
       document.getElementById("like-icon").innerText = isLiked ? "❤️" : "🤍";
       document.getElementById("like-count").innerText = likesTotal;
-      const res = await fetch(`${API_URL}/api/like`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, post_key: todayKey }) });
-      const data = await res.json();
-      if (data.bonus_added > 0) document.getElementById("stars-count").innerText = parseInt(document.getElementById("stars-count").innerText) + data.bonus_added;
+      try {
+        const res = await fetch(`${API_URL}/api/like`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, post_key: todayKey }) });
+        const data = await res.json();
+        if (data.bonus_added > 0) addStarsLocal(data.bonus_added);
+      } catch (e) {}
     }
 
     function shareCard() {
@@ -297,8 +325,10 @@
         } else if (data.answer) {
           document.getElementById("answer-container").style.display = "block";
           document.getElementById("mentor-answer").innerText = data.answer;
+          const fc = document.getElementById("free-counter");
+          const left = Math.max(0, (parseInt(fc.innerText.replace(/\D/g, '')) || 1) - 1);
+          fc.innerText = `Бесплатно: ${left}/3`;
         }
-        initApp();
       } catch (e) {
         tg.showAlert("Ошибка связи с сервером. Попробуйте ещё раз.");
       } finally {
@@ -322,6 +352,7 @@
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.getElementById(`screen-${tab}`).classList.add('active');
       el.classList.add('active');
+      if (tab === 'profile') ensureTonConnect();
     }
     initApp();
   </script>
