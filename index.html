@@ -37,6 +37,7 @@
     .answer-box { background: #0e221b; border-left: 3px solid var(--gold); padding: 14px; border-radius: 10px; font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; margin-top: 12px; }
     .service-item { display: flex; justify-content: space-between; align-items: center; background: #0e211a; padding: 12px; border-radius: 12px; margin-bottom: 10px; border: 1px solid rgba(212,175,55,0.2); }
     .btn-buy { background: var(--gold); color: #0b1914; border: none; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .btn-buy:disabled { opacity: 0.5; cursor: not-allowed; }
     .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); display: flex; border-top: 1px solid rgba(212,175,55,0.2); height: 64px; z-index: 50; }
     .nav-btn { flex: 1; background: none; border: none; color: var(--muted); font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
     .nav-btn.active { color: var(--gold-light); font-weight: 600; }
@@ -159,6 +160,15 @@
     const pl = document.createElement('link'); pl.rel = 'preload'; pl.as = 'image'; pl.href = todayImg; document.head.appendChild(pl);
     document.getElementById("card-banner-img").style.backgroundImage = `url('${todayImg}')`;
 
+    const RTL_LANGS = ["ar", "fa", "ur"];
+    const SUPPORTED_LANGS = ["ar","en","fa","ur","id","ms","uz","ru","kk","tg","tr","az","bn"];
+
+    function applyLanguage(lang) {
+      document.body.dir = RTL_LANGS.includes(lang) ? "rtl" : "ltr";
+      const sel = document.getElementById("select-lang");
+      if (sel) sel.value = lang;
+    }
+
     function getTg() {
       return window.Telegram?.WebApp || { expand(){}, showAlert: alert, openTelegramLink: u => window.open(u), openInvoice: () => alert('Оплата доступна только внутри Telegram') };
     }
@@ -189,12 +199,6 @@
       } catch (e) {}
     }
 
-    function applyLangUI(langCode) {
-      if (!langCode) return;
-      document.getElementById("select-lang").value = langCode;
-      document.body.dir = ["ar","fa","ur"].includes(langCode) ? "rtl" : "ltr";
-    }
-
     function renderData(data) {
       if (!data || !data.daily_card) return;
       if (data.profile) {
@@ -202,7 +206,6 @@
         document.getElementById("free-counter").innerText = `Бесплатно: ${data.profile.daily_free_left ?? 3}/3`;
         if (data.profile.name) document.getElementById("input-name").value = data.profile.name;
         if (data.profile.age) document.getElementById("input-age").value = data.profile.age;
-        if (data.profile.lang) applyLangUI(data.profile.lang);
       }
       document.getElementById("hijri-date").innerText = data.daily_card.hijri_date || "1448 AH";
       document.getElementById("card-title").innerText = data.daily_card.title;
@@ -239,7 +242,11 @@
 
     try {
       const cachedInit = localStorage.getItem("nur_init_cache");
-      if (cachedInit) renderData(JSON.parse(cachedInit));
+      if (cachedInit) {
+        const parsed = JSON.parse(cachedInit);
+        renderData(parsed);
+        if (parsed.profile && parsed.profile.lang) applyLanguage(parsed.profile.lang);
+      }
       const cachedWall = localStorage.getItem("dua_wall_cache");
       if (cachedWall) renderDuaWall(JSON.parse(cachedWall));
     } catch (e) {}
@@ -254,8 +261,8 @@
           s.onload = resolve; s.onerror = reject;
           document.head.appendChild(s);
         });
-        tonConnectLoaded = true;
         await waitForTelegram();
+        tonConnectLoaded = true;
         const tg = getTg();
         const user = tg.initDataUnsafe?.user || { id: 123456 };
         const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
@@ -271,6 +278,7 @@
         });
       } catch (e) {}
     }
+
     async function refreshUserOnly(userId, lang) {
       try {
         const res = await fetch(`${API_URL}/api/init/${userId}?lang=${lang}`);
@@ -278,7 +286,8 @@
           const data = await res.json();
           localStorage.setItem("nur_init_cache", JSON.stringify(data));
           renderData(data);
-          applyLangUI(data.profile?.lang || lang);
+          const effectiveLang = data.profile?.lang || lang;
+          applyLanguage(effectiveLang);
         }
       } catch (e) {}
     }
@@ -288,20 +297,20 @@
       const tg = getTg();
       tg.expand();
       const user = tg.initDataUnsafe?.user || { id: 123456, first_name: "Гость", language_code: "ru" };
-      const supported = ["ar","en","fa","ur","id","ms","uz","ru","kk","tg","tr","az","bn"];
-      const fallbackLang = supported.includes(user.language_code) ? user.language_code : "en";
-      applyLangUI(fallbackLang);
+      const lang = SUPPORTED_LANGS.includes(user.language_code) ? user.language_code : "en";
+      applyLanguage(lang);
       if (!document.getElementById("input-name").value) document.getElementById("input-name").value = user.first_name || "";
 
       const [initRes, wallRes] = await Promise.all([
-        fetch(`${API_URL}/api/init/${user.id}?lang=${fallbackLang}`).catch(() => null),
+        fetch(`${API_URL}/api/init/${user.id}?lang=${lang}`).catch(() => null),
         fetch(`${API_URL}/api/dua/wall`).catch(() => null)
       ]);
       if (initRes && initRes.ok) {
         const data = await initRes.json();
         localStorage.setItem("nur_init_cache", JSON.stringify(data));
         renderData(data);
-        applyLangUI(data.profile?.lang || fallbackLang);
+        const effectiveLang = data.profile?.lang || lang;
+        applyLanguage(effectiveLang);
       }
       if (wallRes && wallRes.ok) {
         const wallData = await wallRes.json();
@@ -463,9 +472,8 @@
       const tg = getTg();
       const user = tg.initDataUnsafe?.user || { id: 123456 };
       const lang = document.getElementById("select-lang").value;
-      applyLangUI(lang);
       await fetch(`${API_URL}/api/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, name: document.getElementById("input-name").value.trim(), age: parseInt(document.getElementById("input-age").value) || 25, lang, day_offset: parseInt(document.getElementById("select-offset").value) }) });
-      refreshUserOnly(user.id, lang);
+      await refreshUserOnly(user.id, lang);
     }
 
     function switchTab(tab, el) {
