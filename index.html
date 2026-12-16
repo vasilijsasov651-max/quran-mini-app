@@ -92,7 +92,7 @@
         <div style="font-weight:700; color:var(--gold-light); margin-bottom:10px;">Дополнительные возможности</div>
         <div class="service-item">
           <div style="padding-right:10px;"><div style="font-weight:600; font-size:14px;">Безлимит на 30 дней</div><div style="font-size:12px; color:var(--muted);">Неограниченные диалоги + 100 ✨</div></div>
-          <button class="btn-buy" onclick="buyService('unlimited_30d', this)">99 ⭐</button>
+          <button class="btn-buy" onclick="buyService('unlimited_30d', this)">99 ⭐ / 99 ✨</button>
         </div>
       </div>
     </div>
@@ -133,11 +133,11 @@
       <textarea id="dua-text" rows="3" placeholder="Напишите искренне, о чём попросить Всевышнего..."></textarea>
       <div class="service-item">
         <div style="padding-right:8px;"><div style="font-weight:600; font-size:14px;">Личное Дуа по Корану</div><div style="font-size:12px; color:var(--muted);">Арабский текст + транскрипция + перевод в личку</div></div>
-        <button class="btn-buy" onclick="submitDuaOrder('dua_standard')">19 ⭐</button>
+        <button class="btn-buy" onclick="submitDuaOrder('dua_standard')">19 ⭐ / 19 ✨</button>
       </div>
       <div class="service-item" style="border-color:var(--gold);">
         <div style="padding-right:8px;"><div style="font-weight:600; font-size:14px;">Личное Дуа + Стена сообщества</div><div style="font-size:12px; color:var(--muted);">Личное Дуа + публикация на 7 дней для общей молитвы</div></div>
-        <button class="btn-buy" onclick="submitDuaOrder('dua_community')">33 ⭐</button>
+        <button class="btn-buy" onclick="submitDuaOrder('dua_community')">33 ⭐ / 33 ✨</button>
       </div>
     </div>
   </div>
@@ -192,6 +192,16 @@
     function addStarsLocal(delta) {
       const el = document.getElementById("stars-count");
       const next = Math.max(0, (parseInt(el.innerText) || 0) + delta);
+      el.innerText = next;
+      try {
+        const cached = JSON.parse(localStorage.getItem("nur_init_cache") || "{}");
+        if (cached.profile) { cached.profile.internal_stars = next; localStorage.setItem("nur_init_cache", JSON.stringify(cached)); }
+      } catch (e) {}
+    }
+
+    function setStarsLocal(value) {
+      const el = document.getElementById("stars-count");
+      const next = Math.max(0, parseInt(value) || 0);
       el.innerText = next;
       try {
         const cached = JSON.parse(localStorage.getItem("nur_init_cache") || "{}");
@@ -363,19 +373,28 @@
       const btns = document.querySelectorAll('#dua-modal .btn-buy');
       btns.forEach(b => b.disabled = true);
       try {
-        const res = await fetch(`${API_URL}/api/dua/create`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, author_name, target_name, situation, tier }) });
+        const res = await fetch(`${API_URL}/api/dua/create`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: user.id, author_name, target_name, situation, tier })
+        });
         const data = await res.json();
-        if (data.invoice_link) {
+
+        if (data.status === "paid_internal") {
+          document.getElementById('dua-modal').style.display = 'none';
+          setStarsLocal(data.stars_left);
+          tg.showAlert("🤲 Оплачено звёздами ✨! Ваше Дуа отправлено вам в чат с ботом.");
+          setTimeout(() => refreshUserOnly(user.id, lang), 1200);
+        } else if (data.invoice_link) {
           tg.openInvoice(data.invoice_link, s => {
             if (s === 'paid') {
               document.getElementById('dua-modal').style.display = 'none';
-              addStarsLocal(tier === 'dua_community' ? 40 : 15);
               setTimeout(() => refreshUserOnly(user.id, lang), 1800);
             }
           });
         }
       } catch (e) {
-        tg.showAlert("Ошибка при создании счёта. Попробуйте ещё раз.");
+        tg.showAlert("Ошибка при создании заказа. Попробуйте ещё раз.");
       } finally {
         btns.forEach(b => b.disabled = false);
       }
@@ -466,11 +485,15 @@
       try {
         const res = await fetch(`${API_URL}/api/buy/${user.id}/${serviceId}`, { method: 'POST' });
         const data = await res.json();
-        if (data.invoice_link) {
+
+        if (data.status === "paid_internal") {
+          setStarsLocal(data.stars_left);
+          tg.showAlert(`✨ Оплачено звёздами! Услуга «${data.title}» активирована.`);
+          setTimeout(() => refreshUserOnly(user.id, lang), 1200);
+        } else if (data.invoice_link) {
           tg.openInvoice(data.invoice_link, s => {
             if (s === 'paid') {
               tg.showAlert("Услуга активирована!");
-              addStarsLocal(100);
               setTimeout(() => refreshUserOnly(user.id, lang), 1800);
             }
           });
