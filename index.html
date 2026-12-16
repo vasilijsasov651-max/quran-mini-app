@@ -91,7 +91,7 @@
         <div style="font-weight:700; color:var(--gold-light); margin-bottom:10px;">Дополнительные возможности</div>
         <div class="service-item">
           <div style="padding-right:10px;"><div style="font-weight:600; font-size:14px;">Безлимит на 30 дней</div><div style="font-size:12px; color:var(--muted);">Неограниченные диалоги + 100 ✨</div></div>
-          <button class="btn-buy" onclick="buyService('unlimited_30d')">99 ⭐</button>
+          <button class="btn-buy" onclick="buyService('unlimited_30d', this)">99 ⭐</button>
         </div>
       </div>
     </div>
@@ -144,7 +144,7 @@
   <div class="nav">
     <button class="nav-btn active" onclick="switchTab('home', this)">🕌<span>Сегодня</span></button>
     <button class="nav-btn" onclick="switchTab('mentor', this)">📖<span>Знаток Корана</span></button>
-    <button class="nav-btn" onclick="switchTab('profile', this)"><span>👤</span>Профиль</button>
+    <button class="nav-btn" onclick="switchTab('profile', this)">👤<span>Профиль</span></button>
   </div>
   <script>
     const API_URL = "https://" + "round-breeze-1580.vasilijsasov651" + ".workers.dev";
@@ -251,7 +251,7 @@
         const tg = getTg();
         const user = tg.initDataUnsafe?.user || { id: 123456 };
         const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
-          manifestUrl: "https://" + "ton-connect.github" + ".io/demo-dapp-with-wallet/tonconnect-manifest.json",
+          manifestUrl: "https://" + "quran-mini-app.vercel" + ".app/tonconnect-manifest.json",
           buttonRootId: 'ton-connect'
         });
         tonConnectLoaded = true;
@@ -264,6 +264,17 @@
         });
       } catch (e) {}
     }
+    async function refreshUserOnly(userId, lang) {
+      try {
+        const res = await fetch(`${API_URL}/api/init/${userId}?lang=${lang}`);
+        if (res.ok) {
+          const data = await res.json();
+          localStorage.setItem("nur_init_cache", JSON.stringify(data));
+          renderData(data);
+        }
+      } catch (e) {}
+    }
+
     async function initApp() {
       await waitForTelegram();
       const tg = getTg();
@@ -318,9 +329,25 @@
       const target_name = document.getElementById("dua-target").value.trim();
       const situation = document.getElementById("dua-text").value.trim();
       if (!target_name || !situation) return tg.showAlert("Заполните, за кого молитва и суть просьбы.");
-      const res = await fetch(`${API_URL}/api/dua/create`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, author_name, target_name, situation, tier }) });
-      const data = await res.json();
-      if (data.invoice_link) tg.openInvoice(data.invoice_link, s => { if (s === 'paid') { document.getElementById('dua-modal').style.display='none'; addStarsLocal(tier === 'dua_community' ? 40 : 15); initApp(); } });
+      const btns = document.querySelectorAll('#dua-modal .btn-buy');
+      btns.forEach(b => b.disabled = true);
+      try {
+        const res = await fetch(`${API_URL}/api/dua/create`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, author_name, target_name, situation, tier }) });
+        const data = await res.json();
+        if (data.invoice_link) {
+          tg.openInvoice(data.invoice_link, s => {
+            if (s === 'paid') {
+              document.getElementById('dua-modal').style.display = 'none';
+              addStarsLocal(tier === 'dua_community' ? 40 : 15);
+              initApp();
+            }
+          });
+        }
+      } catch (e) {
+        tg.showAlert("Ошибка при создании счёта. Попробуйте ещё раз.");
+      } finally {
+        btns.forEach(b => b.disabled = false);
+      }
     }
 
     async function toggleLike() {
@@ -364,6 +391,7 @@
       qInput.blur();
       nameInput.blur();
       ageInput.blur();
+      if (tg.expand) tg.expand();
 
       const btn = document.getElementById("btn-ask");
       const ansContainer = document.getElementById("answer-container");
@@ -380,13 +408,17 @@
         } else if (data.answer) {
           ansContainer.style.display = "block";
           ansBox.textContent = data.answer;
-          setTimeout(() => ansContainer.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+          setTimeout(() => {
+            if (tg.expand) tg.expand();
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            ansContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 350);
           const fc = document.getElementById("free-counter");
           const match = fc.innerText.match(/\d+/);
           const current = match ? parseInt(match[0]) : 3;
           const left = Math.max(0, current - 1);
           fc.innerText = `Бесплатно: ${left}/3`;
-          initApp();
+          refreshUserOnly(user.id, lang);
         }
       } catch (e) {
         tg.showAlert("Ошибка связи с сервером. Попробуйте ещё раз.");
@@ -395,19 +427,36 @@
       }
     }
 
-    async function buyService(serviceId) {
+    async function buyService(serviceId, btn) {
       const tg = getTg();
       const user = tg.initDataUnsafe?.user || { id: 123456 };
-      const res = await fetch(`${API_URL}/api/buy/${user.id}/${serviceId}`, { method: 'POST' });
-      const data = await res.json();
-      if (data.invoice_link) tg.openInvoice(data.invoice_link, s => { if (s === 'paid') { tg.showAlert("Услуга активирована!"); addStarsLocal(100); initApp(); } });
+      const lang = document.getElementById("select-lang").value;
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch(`${API_URL}/api/buy/${user.id}/${serviceId}`, { method: 'POST' });
+        const data = await res.json();
+        if (data.invoice_link) {
+          tg.openInvoice(data.invoice_link, s => {
+            if (s === 'paid') {
+              tg.showAlert("Услуга активирована!");
+              addStarsLocal(100);
+              refreshUserOnly(user.id, lang);
+            }
+          });
+        }
+      } catch (e) {
+        tg.showAlert("Ошибка при создании счёта. Попробуйте ещё раз.");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     async function saveProfile() {
       const tg = getTg();
       const user = tg.initDataUnsafe?.user || { id: 123456 };
-      await fetch(`${API_URL}/api/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, name: document.getElementById("input-name").value.trim(), age: parseInt(document.getElementById("input-age").value) || 25, lang: document.getElementById("select-lang").value, day_offset: parseInt(document.getElementById("select-offset").value) }) });
-      initApp();
+      const lang = document.getElementById("select-lang").value;
+      await fetch(`${API_URL}/api/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, name: document.getElementById("input-name").value.trim(), age: parseInt(document.getElementById("input-age").value) || 25, lang, day_offset: parseInt(document.getElementById("select-offset").value) }) });
+      refreshUserOnly(user.id, lang);
     }
 
     function switchTab(tab, el) {
