@@ -15,7 +15,7 @@
   <style>
     :root { --bg: #0b1914; --card: #132a22; --gold: #d4af37; --gold-light: #f3e5ab; --text: #f5f7f6; --muted: #9eb3aa; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 120px; }
     .header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: var(--card); border-bottom: 1px solid rgba(212,175,55,0.2); }
     .stars-badge { background: rgba(212,175,55,0.15); border: 1px solid var(--gold); color: var(--gold-light); padding: 5px 12px; border-radius: 20px; font-weight: 600; font-size: 14px; }
     .container { padding: 16px; max-width: 500px; margin: 0 auto; }
@@ -34,10 +34,10 @@
     label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
     input, textarea, select { width: 100%; background: #0b1914; border: 1px solid rgba(212,175,55,0.3); color: var(--text); padding: 12px; border-radius: 12px; font-size: 15px; margin-bottom: 12px; }
     .btn-gold { width: 100%; background: linear-gradient(135deg, #d4af37, #b5891c); color: #0b1914; border: none; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 15px; cursor: pointer; }
-    .answer-box { background: #0e221b; border-left: 3px solid var(--gold); padding: 14px; border-radius: 10px; font-size: 15px; line-height: 1.6; white-space: pre-wrap; margin-top: 12px; }
+    .answer-box { background: #0e221b; border-left: 3px solid var(--gold); padding: 14px; border-radius: 10px; font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; margin-top: 12px; }
     .service-item { display: flex; justify-content: space-between; align-items: center; background: #0e211a; padding: 12px; border-radius: 12px; margin-bottom: 10px; border: 1px solid rgba(212,175,55,0.2); }
     .btn-buy { background: var(--gold); color: #0b1914; border: none; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); display: flex; border-top: 1px solid rgba(212,175,55,0.2); height: 64px; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); display: flex; border-top: 1px solid rgba(212,175,55,0.2); height: 64px; z-index: 50; }
     .nav-btn { flex: 1; background: none; border: none; color: var(--muted); font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
     .nav-btn.active { color: var(--gold-light); font-weight: 600; }
     .screen { display: none; }
@@ -73,7 +73,6 @@
         <div id="dua-wall-list"></div>
       </div>
     </div>
-
     <div id="screen-mentor" class="screen">
       <div class="box">
         <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
@@ -96,6 +95,7 @@
         </div>
       </div>
     </div>
+
     <div id="screen-profile" class="screen">
       <div class="box">
         <div style="font-weight:700; margin-bottom:12px;">Настройки и язык</div>
@@ -118,7 +118,6 @@
       </div>
     </div>
   </div>
-
   <div id="dua-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:100; padding:16px; overflow-y:auto;">
     <div class="box" style="max-width:460px; margin:20px auto; border:1px solid var(--gold);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
@@ -145,7 +144,7 @@
   <div class="nav">
     <button class="nav-btn active" onclick="switchTab('home', this)">🕌<span>Сегодня</span></button>
     <button class="nav-btn" onclick="switchTab('mentor', this)">📖<span>Знаток Корана</span></button>
-    <button class="nav-btn" onclick="switchTab('profile', this)">👤<span>Профиль</span></button>
+    <button class="nav-btn" onclick="switchTab('profile', this)"><span>👤</span>Профиль</button>
   </div>
   <script>
     const API_URL = "https://" + "round-breeze-1580.vasilijsasov651" + ".workers.dev";
@@ -173,7 +172,6 @@
         })();
       });
     }
-
     let isLiked = false, likesTotal = 128;
     const todayKey = new Date().toISOString().split('T')[0];
 
@@ -211,6 +209,7 @@
         document.getElementById("like-count").innerText = likesTotal;
       }
     }
+
     function renderDuaWall(items) {
       const list = document.getElementById("dua-wall-list");
       if (!items || !items.length) {
@@ -265,7 +264,6 @@
         });
       } catch (e) {}
     }
-
     async function initApp() {
       await waitForTelegram();
       const tg = getTg();
@@ -292,6 +290,7 @@
         renderDuaWall(wallData.items || []);
       }
     }
+
     async function sayAmeen(id, btn) {
       const tg = getTg();
       const user = tg.initDataUnsafe?.user || { id: 123456 };
@@ -351,14 +350,24 @@
     async function sendQuestion() {
       const tg = getTg();
       const user = tg.initDataUnsafe?.user || { id: 123456 };
-      const name = document.getElementById("input-name").value.trim() || "Друг";
-      const age = parseInt(document.getElementById("input-age").value) || 25;
-      const question = document.getElementById("input-question").value.trim();
+      const qInput = document.getElementById("input-question");
+      const nameInput = document.getElementById("input-name");
+      const ageInput = document.getElementById("input-age");
+      const name = nameInput.value.trim() || "Друг";
+      const age = parseInt(ageInput.value) || 25;
+      const question = qInput.value.trim();
       const lang = document.getElementById("select-lang").value;
       if (!question) return tg.showAlert("Напишите ваш вопрос.");
+
+      qInput.blur();
+      nameInput.blur();
+      ageInput.blur();
+
       const btn = document.getElementById("btn-ask");
+      const ansContainer = document.getElementById("answer-container");
+      const ansBox = document.getElementById("mentor-answer");
       btn.disabled = true; btn.innerText = "Ищу ответ в Коране...";
-      document.getElementById("answer-container").style.display = "none";
+      ansContainer.style.display = "none";
 
       try {
         await fetch(`${API_URL}/api/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, name, age, lang, day_offset: parseInt(document.getElementById("select-offset").value) }) });
@@ -367,8 +376,9 @@
         if (data.status === "limit_reached") {
           tg.showAlert("3 бесплатных вопроса на сегодня закончились. Оформите безлимит ниже.");
         } else if (data.answer) {
-          document.getElementById("answer-container").style.display = "block";
-          document.getElementById("mentor-answer").innerText = data.answer;
+          ansContainer.style.display = "block";
+          ansBox.textContent = data.answer;
+          setTimeout(() => ansContainer.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
           const fc = document.getElementById("free-counter");
           const match = fc.innerText.match(/\d+/);
           const current = match ? parseInt(match[0]) : 3;
