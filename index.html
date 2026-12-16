@@ -114,7 +114,7 @@
       </div>
       <div class="box">
         <div style="font-weight:700; margin-bottom:8px;">💎 Кошелёк Telegram (TON)</div>
-        <div style="font-size:13px; color:var(--muted); margin-bottom:12px;">Привяжите кошелёк и получите +50 ✨ звёзд.</div>
+        <div style="font-size:13px; color:var(--muted); margin-bottom:12px;">Привяжите кошелёк и получите +200 ✨ звёзд.</div>
         <div id="ton-connect"></div>
       </div>
     </div>
@@ -271,9 +271,21 @@
         });
         tonConnectUI.onStatusChange(async wallet => {
           if (wallet) {
-            await fetch(`${API_URL}/api/wallet`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, ton_wallet: wallet.account.address }) });
-            addStarsLocal(50);
-            tg.showAlert("Кошелёк привязан! Вам начислено +50 ✨ звёзд.");
+            try {
+              const res = await fetch(`${API_URL}/api/wallet`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: user.id, ton_wallet: wallet.account.address })
+              });
+              const data = await res.json().catch(() => ({}));
+              const bonus = data.bonus_added || 0;
+              if (bonus > 0) addStarsLocal(bonus);
+              tg.showAlert(bonus > 0
+                ? `Кошелёк привязан! Вам начислено +${bonus} ✨ звёзд.`
+                : "Кошелёк привязан!");
+            } catch (e) {
+              tg.showAlert("Кошелёк привязан!");
+            }
           }
         });
       } catch (e) {}
@@ -297,12 +309,13 @@
       const tg = getTg();
       tg.expand();
       const user = tg.initDataUnsafe?.user || { id: 123456, first_name: "Гость", language_code: "ru" };
+      const startParam = tg.initDataUnsafe?.start_param || "";
       const lang = SUPPORTED_LANGS.includes(user.language_code) ? user.language_code : "en";
       applyLanguage(lang);
       if (!document.getElementById("input-name").value) document.getElementById("input-name").value = user.first_name || "";
 
       const [initRes, wallRes] = await Promise.all([
-        fetch(`${API_URL}/api/init/${user.id}?lang=${lang}`).catch(() => null),
+        fetch(`${API_URL}/api/init/${user.id}?lang=${lang}&start_param=${encodeURIComponent(startParam)}`).catch(() => null),
         fetch(`${API_URL}/api/dua/wall`).catch(() => null)
       ]);
       if (initRes && initRes.ok) {
@@ -388,10 +401,11 @@
 
     function shareCard() {
       const tg = getTg();
-      const botUrl = "https://" + "t.me" + "/nur_quran_daily_bot";
+      const user = tg.initDataUnsafe?.user || { id: 123456 };
+      const refLink = `https://t.me/nur_quran_daily_bot?start=ref_${user.id}`;
       const text = `🌙 ${document.getElementById("card-title").innerText}\n\n${document.getElementById("card-desc").innerText}\n\n📖 Ежедневный аят и наставник по Корану:`;
       const shareBase = "https://" + "t.me" + "/share/url?url=";
-      tg.openTelegramLink(`${shareBase}${encodeURIComponent(botUrl)}&text=${encodeURIComponent(text)}`);
+      tg.openTelegramLink(`${shareBase}${encodeURIComponent(refLink)}&text=${encodeURIComponent(text)}`);
     }
 
     async function sendQuestion() {
