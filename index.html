@@ -305,6 +305,8 @@
         })
         .catch(() => {
           addStarsLocal(-5);
+          if (countEl) countEl.innerText = Math.max(0, (parseInt(countEl.innerText) || 1) - 1);
+          btn.disabled = false;
           tg.showAlert("Не удалось начислить звёзды. Проверьте интернет.");
         });
     }
@@ -378,7 +380,7 @@
         } else if (data.answer) {
           ansContainer.style.display = "block";
           ansBox.textContent = data.answer;
-          setTimeout(() => ansContainer.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+          setTimeout(() => ansContainer.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
           const fc = document.getElementById("free-counter");
           const match = fc.innerText.match(/\d+/);
           const current = match ? parseInt(match[0]) : 3;
