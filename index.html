@@ -189,6 +189,12 @@
       } catch (e) {}
     }
 
+    function applyLangUI(langCode) {
+      if (!langCode) return;
+      document.getElementById("select-lang").value = langCode;
+      document.body.dir = ["ar","fa","ur"].includes(langCode) ? "rtl" : "ltr";
+    }
+
     function renderData(data) {
       if (!data || !data.daily_card) return;
       if (data.profile) {
@@ -196,6 +202,7 @@
         document.getElementById("free-counter").innerText = `Бесплатно: ${data.profile.daily_free_left ?? 3}/3`;
         if (data.profile.name) document.getElementById("input-name").value = data.profile.name;
         if (data.profile.age) document.getElementById("input-age").value = data.profile.age;
+        if (data.profile.lang) applyLangUI(data.profile.lang);
       }
       document.getElementById("hijri-date").innerText = data.daily_card.hijri_date || "1448 AH";
       document.getElementById("card-title").innerText = data.daily_card.title;
@@ -247,6 +254,7 @@
           s.onload = resolve; s.onerror = reject;
           document.head.appendChild(s);
         });
+        tonConnectLoaded = true;
         await waitForTelegram();
         const tg = getTg();
         const user = tg.initDataUnsafe?.user || { id: 123456 };
@@ -254,7 +262,6 @@
           manifestUrl: "https://" + "quran-mini-app.vercel" + ".app/tonconnect-manifest.json",
           buttonRootId: 'ton-connect'
         });
-        tonConnectLoaded = true;
         tonConnectUI.onStatusChange(async wallet => {
           if (wallet) {
             await fetch(`${API_URL}/api/wallet`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, ton_wallet: wallet.account.address }) });
@@ -271,6 +278,7 @@
           const data = await res.json();
           localStorage.setItem("nur_init_cache", JSON.stringify(data));
           renderData(data);
+          applyLangUI(data.profile?.lang || lang);
         }
       } catch (e) {}
     }
@@ -281,19 +289,19 @@
       tg.expand();
       const user = tg.initDataUnsafe?.user || { id: 123456, first_name: "Гость", language_code: "ru" };
       const supported = ["ar","en","fa","ur","id","ms","uz","ru","kk","tg","tr","az","bn"];
-      const lang = supported.includes(user.language_code) ? user.language_code : "en";
-      document.getElementById("select-lang").value = lang;
-      document.body.dir = ["ar","fa","ur"].includes(lang) ? "rtl" : "ltr";
+      const fallbackLang = supported.includes(user.language_code) ? user.language_code : "en";
+      applyLangUI(fallbackLang);
       if (!document.getElementById("input-name").value) document.getElementById("input-name").value = user.first_name || "";
 
       const [initRes, wallRes] = await Promise.all([
-        fetch(`${API_URL}/api/init/${user.id}?lang=${lang}`).catch(() => null),
+        fetch(`${API_URL}/api/init/${user.id}?lang=${fallbackLang}`).catch(() => null),
         fetch(`${API_URL}/api/dua/wall`).catch(() => null)
       ]);
       if (initRes && initRes.ok) {
         const data = await initRes.json();
         localStorage.setItem("nur_init_cache", JSON.stringify(data));
         renderData(data);
+        applyLangUI(data.profile?.lang || fallbackLang);
       }
       if (wallRes && wallRes.ok) {
         const wallData = await wallRes.json();
@@ -325,6 +333,7 @@
     async function submitDuaOrder(tier) {
       const tg = getTg();
       const user = tg.initDataUnsafe?.user || { id: 123456 };
+      const lang = document.getElementById("select-lang").value;
       const author_name = document.getElementById("dua-author").value.trim() || "Анонимно";
       const target_name = document.getElementById("dua-target").value.trim();
       const situation = document.getElementById("dua-text").value.trim();
@@ -339,7 +348,7 @@
             if (s === 'paid') {
               document.getElementById('dua-modal').style.display = 'none';
               addStarsLocal(tier === 'dua_community' ? 40 : 15);
-              initApp();
+              setTimeout(() => refreshUserOnly(user.id, lang), 1800);
             }
           });
         }
@@ -410,7 +419,6 @@
           ansBox.textContent = data.answer;
           setTimeout(() => {
             if (tg.expand) tg.expand();
-            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
             ansContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }, 350);
           const fc = document.getElementById("free-counter");
@@ -440,7 +448,7 @@
             if (s === 'paid') {
               tg.showAlert("Услуга активирована!");
               addStarsLocal(100);
-              refreshUserOnly(user.id, lang);
+              setTimeout(() => refreshUserOnly(user.id, lang), 1800);
             }
           });
         }
@@ -455,6 +463,7 @@
       const tg = getTg();
       const user = tg.initDataUnsafe?.user || { id: 123456 };
       const lang = document.getElementById("select-lang").value;
+      applyLangUI(lang);
       await fetch(`${API_URL}/api/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, name: document.getElementById("input-name").value.trim(), age: parseInt(document.getElementById("input-age").value) || 25, lang, day_offset: parseInt(document.getElementById("select-offset").value) }) });
       refreshUserOnly(user.id, lang);
     }
